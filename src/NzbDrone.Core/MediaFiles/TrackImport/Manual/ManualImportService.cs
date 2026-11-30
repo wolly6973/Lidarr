@@ -208,7 +208,8 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Manual
                                             f => f.FullName,
                                             d => d.Item.Path,
                                             (f, d) => new { File = f, Decision = d },
-                                            PathEqualityComparer.Instance);
+                                            PathEqualityComparer.Instance)
+                .ToList();
 
             var newItems = newFiles.Select(x => MapItem(x.Decision, downloadId, replaceExistingFiles, false));
             var existingDecisions = decisions.Except(newFiles.Select(x => x.Decision));
