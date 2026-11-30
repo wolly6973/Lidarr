@@ -480,7 +480,7 @@ namespace NzbDrone.Core.MediaFiles.TrackImport
                 {
                     decision.Item.Album = dbAlbum;
                     decision.Item.Release = release;
-                    var trackIds = decision.Item.Tracks.Select(x => x.ForeignTrackId).ToList();
+                    var trackIds = decision.Item.Tracks.Select(x => x.ForeignTrackId).ToHashSet();
                     decision.Item.Tracks = release.Tracks.Value.Where(x => trackIds.Contains(x.ForeignTrackId)).ToList();
                 }
             }
