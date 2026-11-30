@@ -346,6 +346,10 @@ namespace NzbDrone.Core.MediaFiles.TrackImport
                 .GroupBy(e => e.ImportDecision.Item.Album.Id).ToList();
             var importedAlbumIds = albumImports.Select(group => group.Key).ToList();
             var albumsById = (_albumService.GetAlbums(importedAlbumIds) ?? new List<Album>()).ToDictionary(album => album.Id);
+            var importedTrackFilesByAlbum = allImportedTrackFiles.GroupBy(file => file.AlbumId)
+                .ToDictionary(group => group.Key, group => group.ToList());
+            var oldTrackFilesByAlbum = allOldTrackFiles.GroupBy(file => file.AlbumId)
+                .ToDictionary(group => group.Key, group => group.ToList());
 
             foreach (var albumImport in albumImports)
             {
@@ -359,8 +363,8 @@ namespace NzbDrone.Core.MediaFiles.TrackImport
                         artist,
                         album,
                         release,
-                        allImportedTrackFiles.Where(s => s.AlbumId == album.Id).ToList(),
-                        allOldTrackFiles.Where(s => s.AlbumId == album.Id).ToList(),
+                        importedTrackFilesByAlbum.GetValueOrDefault(album.Id) ?? new List<TrackFile>(),
+                        oldTrackFilesByAlbum.GetValueOrDefault(album.Id) ?? new List<TrackFile>(),
                         replaceExisting,
                         downloadClientItem));
                 }
