@@ -268,6 +268,7 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
             }
 
             var releaseRecordingIds = new Dictionary<int, HashSet<string>>();
+            var commonRecordingCounts = new Dictionary<int, int>();
 
             foreach (var trackRecording in _trackService.GetTrackRecordingsByReleases(allReleases.Select(x => x.Id).Distinct().ToList()))
             {
@@ -277,18 +278,21 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
                     releaseRecordingIds.Add(trackRecording.AlbumReleaseId, releaseRecordingIdSet);
                 }
 
-                releaseRecordingIdSet.Add(trackRecording.ForeignRecordingId);
+                if (releaseRecordingIdSet.Add(trackRecording.ForeignRecordingId) && recordingIdSet.Contains(trackRecording.ForeignRecordingId))
+                {
+                    commonRecordingCounts[trackRecording.AlbumReleaseId] = commonRecordingCounts.GetValueOrDefault(trackRecording.AlbumReleaseId) + 1;
+                }
             }
 
             return GetDbCandidatesByRelease(allReleases.Select(x =>
             {
-                releaseRecordingIds.TryGetValue(x.Id, out var trackRecordingIds);
+                commonRecordingCounts.TryGetValue(x.Id, out var commonRecordingCount);
 
                 return new
                 {
                     Release = x,
                     TrackCount = x.TrackCount,
-                    CommonProportion = trackRecordingIds == null ? 0 : (double)trackRecordingIds.Count(recordingIdSet.Contains) / localAlbumRelease.TrackCount
+                    CommonProportion = (double)commonRecordingCount / localAlbumRelease.TrackCount
                 };
             })
                 .Where(x => x.CommonProportion > 0.6)
