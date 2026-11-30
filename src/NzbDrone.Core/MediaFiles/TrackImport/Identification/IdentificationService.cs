@@ -172,8 +172,9 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
 
         private List<LocalTrack> ToLocalTrack(IEnumerable<TrackFile> trackfiles, LocalAlbumRelease localRelease)
         {
-            var scanned = trackfiles.Join(localRelease.LocalTracks, t => t.Path, l => l.Path, (track, localTrack) => localTrack);
-            var toScan = trackfiles.ExceptBy(t => t.Path, scanned, s => s.Path, StringComparer.InvariantCulture);
+            var existingTrackFiles = trackfiles.ToList();
+            var scanned = existingTrackFiles.Join(localRelease.LocalTracks, t => t.Path, l => l.Path, (track, localTrack) => localTrack).ToList();
+            var toScan = existingTrackFiles.ExceptBy(t => t.Path, scanned, s => s.Path, StringComparer.InvariantCulture);
             var localTracks = scanned.Concat(toScan.Select(x => new LocalTrack
             {
                 Path = x.Path,
