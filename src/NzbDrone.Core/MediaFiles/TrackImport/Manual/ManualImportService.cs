@@ -269,7 +269,8 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Manual
                                                i => i.Path,
                                                d => d.Item.Path,
                                                (i, d) => new { Item = i, Decision = d },
-                                               PathEqualityComparer.Instance);
+                                               PathEqualityComparer.Instance)
+                    .ToList();
 
                 foreach (var pair in existingItems)
                 {
