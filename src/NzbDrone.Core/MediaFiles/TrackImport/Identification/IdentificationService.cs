@@ -359,9 +359,23 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
             var distances = new Distance[localTracks.Count, mbTracks.Count];
             var costs = new double[localTracks.Count, mbTracks.Count];
 
+            // Precompute the number of tracks on earlier media once instead of
+            // rescanning the full release for every MusicBrainz track.
+            var tracksByMedium = mbTracks.GroupBy(track => track.MediumNumber)
+                .ToDictionary(group => group.Key, group => group.Count());
+            var tracksBeforeMedium = new Dictionary<int, int>();
+            var tracksBefore = 0;
+
+            foreach (var mediumNumber in tracksByMedium.Keys.OrderBy(number => number))
+            {
+                tracksBeforeMedium.Add(mediumNumber, tracksBefore);
+                tracksBefore += tracksByMedium[mediumNumber];
+            }
+
             for (var col = 0; col < mbTracks.Count; col++)
             {
-                var totalTrackNumber = DistanceCalculator.GetTotalTrackNumber(mbTracks[col], mbTracks);
+                var mbTrack = mbTracks[col];
+                var totalTrackNumber = mbTrack.AbsoluteTrackNumber + tracksBeforeMedium[mbTrack.MediumNumber];
                 for (var row = 0; row < localTracks.Count; row++)
                 {
                     distances[row, col] = DistanceCalculator.TrackDistance(localTracks[row], mbTracks[col], totalTrackNumber, false);
