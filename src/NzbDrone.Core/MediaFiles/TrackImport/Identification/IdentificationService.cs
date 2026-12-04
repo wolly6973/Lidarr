@@ -314,6 +314,7 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
             _logger.Trace("Processing files:\n{0}", string.Join("\n", localAlbumRelease.LocalTracks.Select(x => x.Path)));
 
             var bestDistance = 1.0;
+            var extraTracksByPath = extraTracksOnDisk.ToDictionary(x => x.Path);
 
             foreach (var candidateRelease in candidateReleases)
             {
@@ -321,8 +322,10 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
                 _logger.Debug("Trying Release {0} [{1}, {2} tracks, {3} existing]", release, release.Title, release.TrackCount, candidateRelease.ExistingTracks.Count);
                 var rwatch = System.Diagnostics.Stopwatch.StartNew();
 
-                var extraTrackPaths = candidateRelease.ExistingTracks.Select(x => x.Path).ToHashSet();
-                var extraTracks = extraTracksOnDisk.Where(x => extraTrackPaths.Contains(x.Path)).ToList();
+                var extraTracks = candidateRelease.ExistingTracks
+                    .Select(x => extraTracksByPath.GetValueOrDefault(x.Path))
+                    .Where(x => x != null)
+                    .ToList();
                 var allLocalTracks = localAlbumRelease.LocalTracks.Concat(extraTracks).DistinctBy(x => x.Path).ToList();
 
                 var mapping = MapReleaseTracks(allLocalTracks, release.Tracks.Value);
