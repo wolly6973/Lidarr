@@ -260,7 +260,7 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
                     var dbCandidates = _candidateService.GetDbCandidatesFromFingerprint(localAlbumRelease, idOverrides, config.IncludeExisting);
                     var remoteCandidates = config.AddNewArtists ? _candidateService.GetRemoteCandidates(localAlbumRelease) : new List<CandidateAlbumRelease>();
                     var extraCandidates = dbCandidates.Concat(remoteCandidates);
-                    var newCandidates = extraCandidates.ExceptBy(x => x.AlbumRelease.Id, candidateReleases, y => y.AlbumRelease.Id, EqualityComparer<int>.Default);
+                    var newCandidates = extraCandidates.ExceptBy(x => x.AlbumRelease.Id, candidateReleases, y => y.AlbumRelease.Id, EqualityComparer<int>.Default).ToList();
                     candidateReleases.AddRange(newCandidates);
 
                     PopulateTracks(candidateReleases);
