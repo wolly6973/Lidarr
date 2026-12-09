@@ -52,6 +52,10 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Aggregation.Aggregators
             };
         }
 
+        private static readonly Regex[] FilenamePatterns = CharsAndSeps
+            .SelectMany(charSep => Patterns(charSep.Item1, charSep.Item2))
+            .ToArray();
+
         public AggregateFilenameInfo(Logger logger)
         {
             _logger = logger;
@@ -65,15 +69,12 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Aggregation.Aggregators
                 || tracks.Any(x => x.FileTrackInfo.DiscNumber == 0))
             {
                 _logger.Debug("Missing data in tags, trying filename augmentation");
-                foreach (var charSep in CharsAndSeps)
+                foreach (var pattern in FilenamePatterns)
                 {
-                    foreach (var pattern in Patterns(charSep.Item1, charSep.Item2))
+                    var matches = AllMatches(tracks, pattern);
+                    if (matches != null)
                     {
-                        var matches = AllMatches(tracks, pattern);
-                        if (matches != null)
-                        {
-                            ApplyMatches(matches, pattern);
-                        }
+                        ApplyMatches(matches, pattern);
                     }
                 }
             }
