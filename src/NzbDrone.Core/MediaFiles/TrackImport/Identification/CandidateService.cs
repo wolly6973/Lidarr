@@ -272,13 +272,19 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
 
             foreach (var trackRecording in _trackService.GetTrackRecordingsByReleases(allReleases.Select(x => x.Id).Distinct().ToList()))
             {
+                // Only retain recording IDs that can contribute to the fingerprint match.
+                if (!recordingIdSet.Contains(trackRecording.ForeignRecordingId))
+                {
+                    continue;
+                }
+
                 if (!releaseRecordingIds.TryGetValue(trackRecording.AlbumReleaseId, out var releaseRecordingIdSet))
                 {
                     releaseRecordingIdSet = new HashSet<string>();
                     releaseRecordingIds.Add(trackRecording.AlbumReleaseId, releaseRecordingIdSet);
                 }
 
-                if (releaseRecordingIdSet.Add(trackRecording.ForeignRecordingId) && recordingIdSet.Contains(trackRecording.ForeignRecordingId))
+                if (releaseRecordingIdSet.Add(trackRecording.ForeignRecordingId))
                 {
                     commonRecordingCounts[trackRecording.AlbumReleaseId] = commonRecordingCounts.GetValueOrDefault(trackRecording.AlbumReleaseId) + 1;
                 }
