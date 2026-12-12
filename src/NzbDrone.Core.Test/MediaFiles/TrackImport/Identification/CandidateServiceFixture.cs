@@ -205,6 +205,28 @@ namespace NzbDrone.Core.Test.MediaFiles.TrackImport.Identification
         }
 
         [Test]
+        public void get_candidates_should_skip_existing_file_lookup_when_album_has_no_releases()
+        {
+            var album = Builder<Album>
+                .CreateNew()
+                .Build();
+
+            Mocker.GetMock<IReleaseService>()
+                .Setup(x => x.GetReleasesByAlbum(album.Id))
+                .Returns(new List<AlbumRelease>());
+
+            var idOverrides = new IdentificationOverrides
+            {
+                Album = album
+            };
+
+            Subject.GetDbCandidatesFromTags(GivenLocalAlbumRelease(), idOverrides, true).Should().BeEmpty();
+
+            Mocker.GetMock<IMediaFileService>()
+                .Verify(x => x.GetFilesByAlbums(It.IsAny<List<int>>()), Times.Never);
+        }
+
+        [Test]
         public void get_candidates_should_use_consensus_release_id()
         {
             var tracks = GivenTracks(3);
