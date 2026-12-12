@@ -122,6 +122,11 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
 
         private List<CandidateAlbumRelease> GetDbCandidatesByRelease(List<AlbumRelease> releases, bool includeExisting)
         {
+            if (releases.Count == 0)
+            {
+                return new List<CandidateAlbumRelease>();
+            }
+
             // Load existing files for all candidate albums in one query.
             var albumIds = releases.Select(x => x.AlbumId).Distinct().ToList();
             var albumTracks = includeExisting
