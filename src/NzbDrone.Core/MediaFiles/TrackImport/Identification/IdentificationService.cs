@@ -316,17 +316,37 @@ namespace NzbDrone.Core.MediaFiles.TrackImport.Identification
             var bestDistance = 1.0;
             var extraTracksByPath = extraTracksOnDisk.ToDictionary(x => x.Path);
 
+            // Database candidates for different releases of the same album share the
+            // same existing files. Build their local-track lists only once.
+            var albumTracks = new Dictionary<int, Tuple<List<LocalTrack>, List<LocalTrack>>>();
+
             foreach (var candidateRelease in candidateReleases)
             {
                 var release = candidateRelease.AlbumRelease;
                 _logger.Debug("Trying Release {0} [{1}, {2} tracks, {3} existing]", release, release.Title, release.TrackCount, candidateRelease.ExistingTracks.Count);
                 var rwatch = System.Diagnostics.Stopwatch.StartNew();
 
-                var extraTracks = candidateRelease.ExistingTracks
-                    .Select(x => extraTracksByPath.GetValueOrDefault(x.Path))
-                    .Where(x => x != null)
-                    .ToList();
-                var allLocalTracks = localAlbumRelease.LocalTracks.Concat(extraTracks).DistinctBy(x => x.Path).ToList();
+                List<LocalTrack> extraTracks;
+                List<LocalTrack> allLocalTracks;
+
+                if (candidateRelease.ExistingTracks.Count > 0 && albumTracks.TryGetValue(release.AlbumId, out var cachedTracks))
+                {
+                    extraTracks = cachedTracks.Item1;
+                    allLocalTracks = cachedTracks.Item2;
+                }
+                else
+                {
+                    extraTracks = candidateRelease.ExistingTracks
+                        .Select(x => extraTracksByPath.GetValueOrDefault(x.Path))
+                        .Where(x => x != null)
+                        .ToList();
+                    allLocalTracks = localAlbumRelease.LocalTracks.Concat(extraTracks).DistinctBy(x => x.Path).ToList();
+
+                    if (candidateRelease.ExistingTracks.Count > 0)
+                    {
+                        albumTracks[release.AlbumId] = Tuple.Create(extraTracks, allLocalTracks);
+                    }
+                }
 
                 var mapping = MapReleaseTracks(allLocalTracks, release.Tracks.Value);
                 var distance = DistanceCalculator.AlbumReleaseDistance(allLocalTracks, release, mapping);
