@@ -100,7 +100,7 @@ namespace NzbDrone.Core.MediaFiles
 
         public List<IFileInfo> FilterUnchangedFiles(List<IFileInfo> files, FilterFilesType filter)
         {
-            if (filter == FilterFilesType.None)
+            if (filter == FilterFilesType.None || !files.Any())
             {
                 return files;
             }
