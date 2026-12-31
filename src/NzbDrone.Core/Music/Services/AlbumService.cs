@@ -195,7 +195,6 @@ namespace NzbDrone.Core.Music
                 MatchProb = scoreFunction(s, title),
                 Album = s
             })
-                .ToList()
                 .OrderByDescending(s => s.MatchProb)
                 .ToList();
 
@@ -216,7 +215,7 @@ namespace NzbDrone.Core.Music
 
             var titleMinThreshold = AlbumYearMatchingOptions.TitleMinThresholdWithYear;
 
-            var scoredAlbums = albums.Select(album =>
+            var sortedAlbums = albums.Select(album =>
             {
                 var titleScore = scoreFunction(album, title);
                 var yearScore = _yearMatcher.CalculateYearScore(album.ReleaseDate, year);
@@ -231,14 +230,13 @@ namespace NzbDrone.Core.Music
                 };
             })
                 .Where(x => x.TitleScore >= titleMinThreshold)
+                .OrderByDescending(s => s.MatchProb)
                 .ToList();
 
-            if (!scoredAlbums.Any())
+            if (sortedAlbums.Count == 0)
             {
                 return new List<Album>();
             }
-
-            var sortedAlbums = scoredAlbums.OrderByDescending(s => s.MatchProb).ToList();
             var topResult = sortedAlbums.First();
 
             if (sortedAlbums.Count > 1)
