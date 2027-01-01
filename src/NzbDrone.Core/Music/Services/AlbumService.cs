@@ -237,6 +237,7 @@ namespace NzbDrone.Core.Music
             {
                 return new List<Album>();
             }
+
             var topResult = sortedAlbums.First();
 
             if (sortedAlbums.Count > 1)
